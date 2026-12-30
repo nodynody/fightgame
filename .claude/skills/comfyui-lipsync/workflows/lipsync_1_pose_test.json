@@ -1,0 +1,740 @@
+{
+ "last_node_id": 29,
+ "last_link_id": 40,
+ "nodes": [
+  {
+   "id": 1,
+   "type": "MarkdownNote",
+   "pos": [
+    40,
+    -300
+   ],
+   "size": [
+    1160,
+    265
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [],
+   "properties": {
+    "Node name for S&R": "MarkdownNote"
+   },
+   "widgets_values": [
+    "## 립싱크 1 · 빠른 테스트 (Wan 모델 불필요)\n\n얼굴 사진 위에 입 모양 점이 움직이는 미리보기를 만듭니다. 입이 목소리와 맞는지 여기서 먼저 확인한 뒤 2번 워크플로로 넘어가세요.\n\n**길이:** `fps`와 `total_frames`를 Audio Trim, Voice Lipsync에서 똑같이 맞추세요. 24fps에서 97프레임이 약 4초입니다. 프레임 수는 4의 배수+1로 하세요.\n\nBased on SYSTMS-Pose example 09 (MIT, github.com/systms-ai/ComfyUI-SYSTMS-Pose)."
+   ],
+   "title": "Wan 2.2 Fun VACE · Voice Lipsync Setup",
+   "color": "#2b303b",
+   "bgcolor": "#1d2129"
+  },
+  {
+   "id": 2,
+   "type": "Sapiens2Loader",
+   "pos": [
+    40,
+    20
+   ],
+   "size": [
+    300,
+    62
+   ],
+   "flags": {},
+   "order": 1,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "sapiens2_model",
+     "type": "SAPIENS2_MODEL",
+     "links": [
+      1
+     ],
+     "slot_index": 0
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "Sapiens2Loader"
+   },
+   "widgets_values": [
+    "sapiens2_1b_pose.safetensors"
+   ]
+  },
+  {
+   "id": 3,
+   "type": "LoadImage",
+   "pos": [
+    40,
+    120
+   ],
+   "size": [
+    270,
+    310
+   ],
+   "flags": {},
+   "order": 2,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      2,
+      11
+     ],
+     "slot_index": 0
+    },
+    {
+     "name": "MASK",
+     "type": "MASK",
+     "links": [],
+     "slot_index": 1
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "LoadImage"
+   },
+   "widgets_values": [
+    "target_portrait.png",
+    "image"
+   ],
+   "title": "Target Portrait"
+  },
+  {
+   "id": 4,
+   "type": "LoadAudio",
+   "pos": [
+    40,
+    470
+   ],
+   "size": [
+    300,
+    110
+   ],
+   "flags": {},
+   "order": 3,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "AUDIO",
+     "type": "AUDIO",
+     "links": [
+      3
+     ],
+     "slot_index": 0
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "LoadAudio"
+   },
+   "widgets_values": [
+    "vocals_clip.wav"
+   ],
+   "title": "Vocal / Speech Audio"
+  },
+  {
+   "id": 5,
+   "type": "SystmsPoseFaceBank",
+   "pos": [
+    390,
+    40
+   ],
+   "size": [
+    330,
+    190
+   ],
+   "flags": {},
+   "order": 4,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "sapiens2_model",
+     "type": "SAPIENS2_MODEL",
+     "link": 1
+    },
+    {
+     "name": "target_image",
+     "type": "IMAGE",
+     "link": 2
+    }
+   ],
+   "outputs": [
+    {
+     "name": "pose_bank",
+     "type": "SYSTMS_POSE_BANK",
+     "links": [],
+     "slot_index": 0
+    },
+    {
+     "name": "target_pose",
+     "type": "POSE_KEYPOINT",
+     "links": [
+      6
+     ],
+     "slot_index": 1
+    },
+    {
+     "name": "info",
+     "type": "STRING",
+     "links": [],
+     "slot_index": 2
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "SystmsPoseFaceBank"
+   },
+   "widgets_values": [
+    "auto_pad_tight",
+    "derive_from_iris",
+    0.3
+   ]
+  },
+  {
+   "id": 6,
+   "type": "SystmsPoseLipsyncBrief",
+   "pos": [
+    390,
+    290
+   ],
+   "size": [
+    370,
+    440
+   ],
+   "flags": {},
+   "order": 5,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "audio",
+     "type": "AUDIO",
+     "link": 3
+    }
+   ],
+   "outputs": [
+    {
+     "name": "audio_clip",
+     "type": "AUDIO",
+     "links": [
+      7,
+      38
+     ],
+     "slot_index": 0
+    },
+    {
+     "name": "prompt",
+     "type": "STRING",
+     "links": [],
+     "slot_index": 1
+    },
+    {
+     "name": "draft_json",
+     "type": "STRING",
+     "links": [],
+     "slot_index": 2
+    },
+    {
+     "name": "info",
+     "type": "STRING",
+     "links": [],
+     "slot_index": 3
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "SystmsPoseLipsyncBrief"
+   },
+   "widgets_values": [
+    24.0,
+    97,
+    0.0,
+    "audio_only",
+    "",
+    "",
+    0.05,
+    80.0
+   ],
+   "title": "Audio Trim (set length / offset here)"
+  },
+  {
+   "id": 8,
+   "type": "SystmsPoseVoiceLipsync",
+   "pos": [
+    1240,
+    40
+   ],
+   "size": [
+    350,
+    470
+   ],
+   "flags": {},
+   "order": 7,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "base_pose",
+     "type": "POSE_KEYPOINT",
+     "link": 6
+    },
+    {
+     "name": "audio",
+     "type": "AUDIO",
+     "link": 7
+    },
+    {
+     "name": "viseme_json",
+     "type": "STRING",
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "name": "keypoints",
+     "type": "POSE_KEYPOINT",
+     "links": [
+      9
+     ],
+     "slot_index": 0
+    },
+    {
+     "name": "speech_energy",
+     "type": "FLOAT",
+     "links": [],
+     "slot_index": 1
+    },
+    {
+     "name": "jaw_open",
+     "type": "FLOAT",
+     "links": [],
+     "slot_index": 2
+    },
+    {
+     "name": "tongue_out",
+     "type": "FLOAT",
+     "links": [],
+     "slot_index": 3
+    },
+    {
+     "name": "tongue_up",
+     "type": "FLOAT",
+     "links": [],
+     "slot_index": 4
+    },
+    {
+     "name": "viseme_script",
+     "type": "STRING",
+     "links": [],
+     "slot_index": 5
+    },
+    {
+     "name": "info",
+     "type": "STRING",
+     "links": [],
+     "slot_index": 6
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "SystmsPoseVoiceLipsync"
+   },
+   "widgets_values": [
+    24.0,
+    97,
+    "animated",
+    0.95,
+    1.0,
+    0.0,
+    "wav2vec2_ipa_onnx",
+    0.1,
+    1.0,
+    1,
+    0.05,
+    true,
+    1.0,
+    0,
+    "forced_align",
+    160.0
+   ],
+   "title": "Voice Lipsync"
+  },
+  {
+   "id": 9,
+   "type": "SystmsPoseAmbientFace",
+   "pos": [
+    1640,
+    40
+   ],
+   "size": [
+    340,
+    500
+   ],
+   "flags": {},
+   "order": 8,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "face_pose",
+     "type": "POSE_KEYPOINT",
+     "link": 9
+    },
+    {
+     "name": "depth_map",
+     "type": "IMAGE",
+     "link": null
+    },
+    {
+     "name": "activity_driver",
+     "type": "FLOAT",
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "name": "keypoints",
+     "type": "POSE_KEYPOINT",
+     "links": [
+      10
+     ],
+     "slot_index": 0
+    },
+    {
+     "name": "blink_curve",
+     "type": "FLOAT",
+     "links": [],
+     "slot_index": 1
+    },
+    {
+     "name": "gaze_x_out",
+     "type": "FLOAT",
+     "links": [],
+     "slot_index": 2
+    },
+    {
+     "name": "yaw_out",
+     "type": "FLOAT",
+     "links": [],
+     "slot_index": 3
+    },
+    {
+     "name": "pitch_out",
+     "type": "FLOAT",
+     "links": [],
+     "slot_index": 4
+    },
+    {
+     "name": "roll_out",
+     "type": "FLOAT",
+     "links": [],
+     "slot_index": 5
+    },
+    {
+     "name": "prompt_hint",
+     "type": "STRING",
+     "links": [],
+     "slot_index": 6
+    },
+    {
+     "name": "info",
+     "type": "STRING",
+     "links": [],
+     "slot_index": 7
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "SystmsPoseAmbientFace"
+   },
+   "widgets_values": [
+    "natural_calm",
+    0,
+    24.0,
+    42,
+    "fixed",
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    1.0,
+    1.0,
+    0.35,
+    8.0,
+    0.45,
+    0.3,
+    true,
+    1.0,
+    false,
+    true,
+    true,
+    true,
+    1.0,
+    0
+   ],
+   "title": "Ambient Face Life (Blinks & Head Drift)"
+  },
+  {
+   "id": 10,
+   "type": "SystmsPoseDrawSapiens2",
+   "pos": [
+    2030,
+    60
+   ],
+   "size": [
+    320,
+    260
+   ],
+   "flags": {},
+   "order": 9,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "keypoints",
+     "type": "POSE_KEYPOINT",
+     "link": 10
+    },
+    {
+     "name": "preview_bg",
+     "type": "IMAGE",
+     "link": 11
+    },
+    {
+     "name": "tongue_out_curve",
+     "type": "FLOAT",
+     "link": null
+    },
+    {
+     "name": "tongue_up_curve",
+     "type": "FLOAT",
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "name": "pose_image",
+     "type": "IMAGE",
+     "links": [],
+     "slot_index": 0
+    },
+    {
+     "name": "preview_overlay",
+     "type": "IMAGE",
+     "links": [
+      40
+     ],
+     "slot_index": 1
+    },
+    {
+     "name": "info",
+     "type": "STRING",
+     "links": [],
+     "slot_index": 2
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "SystmsPoseDrawSapiens2"
+   },
+   "widgets_values": [
+    "face_only",
+    2.8,
+    true,
+    0.25,
+    "derive_from_iris",
+    0.45,
+    "crisp_pink",
+    0.9
+   ]
+  },
+  {
+   "id": 28,
+   "type": "CreateVideo",
+   "pos": [
+    2460,
+    60
+   ],
+   "size": [
+    260,
+    100
+   ],
+   "flags": {},
+   "order": 27,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "images",
+     "type": "IMAGE",
+     "link": 40
+    },
+    {
+     "name": "audio",
+     "type": "AUDIO",
+     "link": 38
+    }
+   ],
+   "outputs": [
+    {
+     "name": "VIDEO",
+     "type": "VIDEO",
+     "links": [
+      39
+     ],
+     "slot_index": 0
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "CreateVideo"
+   },
+   "widgets_values": [
+    24.0
+   ]
+  },
+  {
+   "id": 29,
+   "type": "SaveVideo",
+   "pos": [
+    2460,
+    230
+   ],
+   "size": [
+    280,
+    140
+   ],
+   "flags": {},
+   "order": 28,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "video",
+     "type": "VIDEO",
+     "link": 39
+    }
+   ],
+   "outputs": [],
+   "properties": {
+    "Node name for S&R": "SaveVideo"
+   },
+   "widgets_values": [
+    "SYSTMS_POSE/lipsync_test",
+    "auto",
+    "auto"
+   ]
+  }
+ ],
+ "links": [
+  [
+   1,
+   2,
+   0,
+   5,
+   0,
+   "SAPIENS2_MODEL"
+  ],
+  [
+   2,
+   3,
+   0,
+   5,
+   1,
+   "IMAGE"
+  ],
+  [
+   3,
+   4,
+   0,
+   6,
+   0,
+   "AUDIO"
+  ],
+  [
+   6,
+   5,
+   1,
+   8,
+   0,
+   "POSE_KEYPOINT"
+  ],
+  [
+   7,
+   6,
+   0,
+   8,
+   1,
+   "AUDIO"
+  ],
+  [
+   9,
+   8,
+   0,
+   9,
+   0,
+   "POSE_KEYPOINT"
+  ],
+  [
+   10,
+   9,
+   0,
+   10,
+   0,
+   "POSE_KEYPOINT"
+  ],
+  [
+   11,
+   3,
+   0,
+   10,
+   1,
+   "IMAGE"
+  ],
+  [
+   38,
+   6,
+   0,
+   28,
+   1,
+   "AUDIO"
+  ],
+  [
+   39,
+   28,
+   0,
+   29,
+   0,
+   "VIDEO"
+  ],
+  [
+   40,
+   10,
+   1,
+   28,
+   0,
+   "IMAGE"
+  ]
+ ],
+ "groups": [
+  {
+   "id": 1,
+   "title": "1. Portrait + voice -> lipsync pose",
+   "bounding": [
+    20,
+    -10,
+    2350,
+    770
+   ],
+   "color": "#4a6b53",
+   "font_size": 24,
+   "flags": {}
+  }
+ ],
+ "config": {},
+ "extra": {
+  "ds": {
+   "scale": 0.72,
+   "offset": [
+    80,
+    120
+   ]
+  }
+ },
+ "version": 0.4
+}
