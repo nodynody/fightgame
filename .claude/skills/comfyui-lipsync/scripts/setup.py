@@ -3,7 +3,7 @@
 
   python setup.py check    --comfy DIR             show GPU, disk, python, what is missing
   python setup.py nodes    --comfy DIR             clone node packs, install missing pip deps
-  python setup.py models   --comfy DIR --set pose  download models (pose | ltx | h3 | wan); add --dry-run for sizes
+  python setup.py models   --comfy DIR --set pose  download models (pose | ltx | h3 | wan | all); add --dry-run for sizes
   python setup.py workflow --comfy DIR             copy the ready-made workflows into ComfyUI
   python setup.py verify   [--url URL] [--only ltx] ask a RUNNING ComfyUI whether everything is loadable
 
@@ -229,25 +229,36 @@ def download(repo, path, size, digest, dest):
 
 def cmd_models(a):
     root = comfy_dir(a.comfy)
-    todo = []
-    for folder, name, repos in MODELS[a.set]:
-        found = find_model(root, folder, name)
-        if found:
-            print(f"skip {name} (exists)")
-            continue
-        repo, path, size, digest = locate(name, repos)
-        print(f"get  {gb(size):>10}  {repo}/{path}")
-        todo.append((repo, path, size, digest, root / "models" / folder / name))
+    todo, failed = [], []
+    for key in ("pose", "ltx", "h3", "wan") if a.set == "all" else (a.set,):
+        for folder, name, repos in MODELS[key]:
+            if find_model(root, folder, name):
+                print(f"skip {name} (exists)")
+                continue
+            try:
+                repo, path, size, digest = locate(name, repos)
+            except SystemExit as e:
+                failed.append(str(e))
+                continue
+            print(f"get  {gb(size):>10}  {repo}/{path}")
+            todo.append((repo, path, size, digest, root / "models" / folder / name))
     total = sum(t[2] for t in todo)
     free = shutil.disk_usage(root / "models").free
-    print(f"total {gb(total)}, free {gb(free)}")
-    if a.dry_run or not todo:
-        return
-    if total + 5e9 > free:
-        sys.exit("ERROR: not enough disk space")
-    for t in todo:
-        download(*t)
-        print(f"ok   {t[4].name}")
+    print(f"total {gb(total)}, free {gb(free)}", flush=True)
+    if not a.dry_run and todo:
+        if total + 5e9 > free:
+            sys.exit("ERROR: not enough disk space")
+        # One blocked or broken file must not stop the rest; rerun to retry only what is missing.
+        for t in todo:
+            try:
+                download(*t)
+                print(f"ok   {t[4].name}", flush=True)
+            except SystemExit as e:
+                failed.append(f"{t[4].name}: {e}")
+            except (urllib.error.URLError, OSError) as e:
+                failed.append(f"{t[4].name}: {e} (rerun to resume)")
+    if failed:
+        sys.exit("NOT DONE:\n" + "\n".join(failed))
 
 
 def cmd_workflow(a):
@@ -311,7 +322,7 @@ def main():
         if name == "nodes":
             p.add_argument("--latest", action="store_true")
         if name == "models":
-            p.add_argument("--set", choices=MODELS, required=True)
+            p.add_argument("--set", choices=[*MODELS, "all"], required=True)
             p.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     a.fn(a)

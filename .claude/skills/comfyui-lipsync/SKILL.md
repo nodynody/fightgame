@@ -22,8 +22,8 @@ description: Install and configure audio-driven lipsync in ComfyUI on the user's
 5. **워크플로 복사.** `python SETUP workflow --comfy DIR`
 6. **ComfyUI 재시작** 후 `python SETUP verify`. 데스크탑 앱은 포트가 보통 8000이므로 `--url http://127.0.0.1:8000`. 이 시점에 `--only pose_test`가 OK면 된다. 2번 워크플로들은 모델이 없어 FAIL이 정상이다.
 7. **1번 워크플로 `lipsync_1_pose_test` 실행.** 사진과 목소리를 넣고 점으로 된 입이 소리와 맞는지 본다. 첫 실행 때 음성 인식 모델(약 318MB)을 자동으로 받는다.
-8. **2단계 모델.** 아래 "영상 모델"에서 하나를 고른다. 사용자는 LTX 2.5와 MiniMax H3에 관심을 보였다. 말이 없으면 LTX 2.5로 시작한다. 셋을 한꺼번에 받지 않는다. 먼저 `python SETUP models --comfy DIR --set ltx --dry-run`(`ltx`/`h3`/`wan`)으로 실제 총 용량을 사용자에게 알리고 동의를 받는다. 수십 GB다. 그다음 `--dry-run` 없이 실행한다. 오래 걸리므로 백그라운드로 돌린다. 끊기면 같은 명령으로 이어받는다.
-9. **ComfyUI 재시작 → `verify --only ltx`(또는 `minimax`, `wan`) OK → 해당 `lipsync_2_*_video` 실행.** 결과는 `output/SYSTMS_POSE/`.
+8. **2단계 모델: 셋 다 받는다.** 사용자가 LTX 2.5, MiniMax H3, Wan 2.2를 모두 받아 달라고 요청했다(2026-12-30). 다시 묻지 않는다. `python SETUP models --comfy DIR --set all --dry-run`으로 총 용량과 빈 공간을 확인해 한 줄로 알리고, 공간이 충분하면 `--dry-run` 없이 백그라운드로 실행한다. LTX → H3 → Wan 순서로 받는다. 공간이 모자랄 때만 어느 것을 뺄지 묻는다. 일부가 실패해도 나머지는 계속 받고 끝에 `NOT DONE`으로 알려준다. 같은 명령을 다시 실행하면 빠진 것만 받는다.
+9. **ComfyUI 재시작 → `verify`가 네 개 모두 OK → LTX, H3, Wan 순으로 `lipsync_2_*_video`를 하나씩 실행해 본다.** 같은 사진과 목소리로 비교해 가장 나은 것을 추천한다. GPU 메모리가 모자란 모델은 그렇게 알린다. 결과는 `output/SYSTMS_POSE/`.
 
 verify만 통과하고 영상을 실제로 만들어 보지 않았다면 "완료"라고 하지 않는다.
 
