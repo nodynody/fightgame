@@ -3,9 +3,9 @@
 
   python setup.py check    --comfy DIR             show GPU, disk, python, what is missing
   python setup.py nodes    --comfy DIR             clone node packs, install missing pip deps
-  python setup.py models   --comfy DIR --set pose  download models (pose | wan); add --dry-run for sizes
+  python setup.py models   --comfy DIR --set pose  download models (pose | ltx | h3 | wan); add --dry-run for sizes
   python setup.py workflow --comfy DIR             copy the ready-made workflows into ComfyUI
-  python setup.py verify   [--url URL]             ask a RUNNING ComfyUI whether everything is loadable
+  python setup.py verify   [--url URL] [--only ltx] ask a RUNNING ComfyUI whether everything is loadable
 
 DIR is the folder that contains custom_nodes/ and models/.
 Every step skips what already exists, so it is safe to run again.
@@ -39,6 +39,9 @@ PIP = {"numpy": "numpy", "PIL": "pillow", "cv2": "opencv-python",
 
 WAN = "Comfy-Org/Wan_2.2_ComfyUI_Repackaged"
 WAN21 = "Comfy-Org/Wan_2.1_ComfyUI_repackaged"
+LTX = "Lightricks/LTX-2.5"
+H3 = "Comfy-Org/MiniMax-H3"
+H3FUN = "alibaba-pai/MiniMax-H3-Fun-Controlnet-Union"
 # (models subfolder, file name, repos to look in). The path inside the repo is looked up live.
 MODELS = {
     "pose": [("sapiens2", "sapiens2_1b_pose.safetensors", ["facebook/sapiens2-pose-1b"])],
@@ -49,6 +52,23 @@ MODELS = {
         ("loras", "wan2.2_t2v_lightx2v_4steps_lora_v1.1_low_noise.safetensors", [WAN]),
         ("text_encoders", "umt5_xxl_fp8_e4m3fn_scaled.safetensors", [WAN, WAN21]),
         ("vae", "wan_2.1_vae.safetensors", [WAN, WAN21]),
+    ],
+    "ltx": [
+        ("diffusion_models", "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors", [LTX]),
+        ("loras", "ltx-2.3-22b-ic-lora-union-control-ref0.5.safetensors",
+         ["Lightricks/LTX-2.3-22b-IC-LoRA-Union-Control", LTX]),
+        ("text_encoders", "gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors",
+         [LTX, "Comfy-Org/gemma-4"]),
+        ("vae", "ltx-2.5-video-vae-bf16.safetensors", [LTX]),
+        ("vae", "ltx-2.5-audio-vae-bf16.safetensors", [LTX]),
+    ],
+    "h3": [
+        ("diffusion_models", "minimax_h3_ref2va_pruned_int8_convrot.safetensors", [H3]),
+        ("model_patches", "minimax_h3_fun_controlnet_union_pruned_int8_convrot.safetensors", [H3, H3FUN]),
+        ("loras", "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors", [H3, H3FUN]),
+        ("text_encoders", "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors", [H3]),
+        ("vae", "minimax_h3_video_vae_int8_convrot.safetensors", [H3]),
+        ("vae", "minimax_h3_audio_vae_fp32.safetensors", [H3]),
     ],
 }
 
@@ -257,7 +277,10 @@ def cmd_verify(a):
                     spec[1].get("options", []) if len(spec) > 1 and isinstance(spec[1], dict) else [])
                 options.update(str(o).replace("\\", "/").rsplit("/", 1)[-1] for o in combo or [])
     bad = False
-    for f in sorted((HERE / "workflows").glob("*.json")):
+    flows = [f for f in sorted((HERE / "workflows").glob("*.json")) if a.only in f.name]
+    if not flows:
+        sys.exit(f"ERROR: no workflow name contains {a.only!r}")
+    for f in flows:
         nodes = json.loads(f.read_text(encoding="utf-8"))["nodes"]
         types = {n["type"] for n in nodes} - {"MarkdownNote"}
         files = {v for n in nodes for v in n.get("widgets_values") or []
@@ -280,6 +303,7 @@ def main():
         p.set_defaults(fn=fn)
         if name == "verify":
             p.add_argument("--url", default="http://127.0.0.1:8188")
+            p.add_argument("--only", default="", help="check only workflows whose name contains this")
             continue
         p.add_argument("--comfy", required=True)
         if name in ("check", "nodes"):
