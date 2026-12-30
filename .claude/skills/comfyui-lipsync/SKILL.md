@@ -1,6 +1,6 @@
 ---
 name: comfyui-lipsync
-description: Install and configure audio-driven lipsync in ComfyUI on the user's own computer (SYSTMS-Pose + Sapiens2 + LTX 2.5, MiniMax H3 or Wan 2.2). Use when the user asks to set up, run or fix ComfyUI lipsync, e.g. "립싱크 설정해줘", "ComfyUI 립싱크 설치", "SYSTMS-Pose 세팅", "얼굴 사진이 말하게 해줘".
+description: Install and configure audio-driven lipsync in ComfyUI on the user's own computer (SYSTMS-Pose + Sapiens2 + LTX 2.5, MiniMax H3 or Wan 2.2). Use when the user asks to set up, run or fix ComfyUI lipsync, e.g. "립싱크 설정해줘", "ComfyUI 립싱크 설치", "SYSTMS-Pose 세팅", "얼굴 사진이 말하게 해줘", or to make a YouTube Shorts / video where the user's avatar speaks their recorded voice, e.g. "이 녹음으로 쇼츠 만들어줘".
 ---
 
 # ComfyUI 립싱크 설정
@@ -27,6 +27,22 @@ description: Install and configure audio-driven lipsync in ComfyUI on the user's
 
 verify만 통과하고 영상을 실제로 만들어 보지 않았다면 "완료"라고 하지 않는다.
 
+## 주 용도: 내 목소리 + 내 아바타 → 유튜브 쇼츠
+
+사용자의 목적은 본인이 녹음한 말을 본인 아바타가 립싱크하는 쇼츠·영상이다. 설정이 끝나면 여기까지 해준다.
+
+1. ComfyUI에서 `lipsync_2_*` 워크플로를 열어 한 번 성공시킨 뒤 "Export (API)"로 저장하게 한다(예: `ltx_api.json`).
+2. `python scripts/shorts.py --voice 녹음.m4a --plan`으로 어떻게 나뉘는지 보여준다. 문장 중간에서 잘리면 `--noise`를 올린다(예: -30).
+3. 가장 짧은 문장 하나만 녹음 파일로 잘라 먼저 만들고 입 모양을 확인받는다. 걸린 시간으로 전체 예상 시간을 알려준다.
+4. `python scripts/shorts.py --voice 녹음.m4a --avatar 아바타.png --workflow ltx_api.json --out short.mp4`
+
+- ComfyUI 주소가 다르면 `--url`. ffmpeg가 필요하다. 가로 영상은 `--size 896x512 --canvas 1920x1080`(Wan은 832x480, H3는 1024x576).
+- 조각은 `short.mp4.parts/`에 남아 중단 후 이어서 되고, 마음에 안 드는 조각 mp4만 지우면 그 조각만 다시 만든다. 같은 시드라 결과도 같으니, 다르게 뽑으려면 API 파일의 시드도 바꾼다(그러면 전체가 다시 만들어진다).
+- 모든 조각은 같은 아바타 사진에서 시작하므로 이음매에서 자세가 살짝 튈 수 있다. 쇼츠에서는 그 지점에 확대 컷, 자막 전환, B롤을 넣어 가린다.
+- 아바타 이미지: 9:16 세로, 정면, 입이 가려지지 않고 얼굴이 크게. 중앙 기준으로 잘린다. 2D 캐릭터도 노드팩 제작자는 된다고 하지만, 사람 얼굴 비율에서 멀수록 얼굴 인식이 실패할 수 있으니 `lipsync_1_pose_test`로 먼저 확인한다.
+- 녹음: 배경음악 없이 목소리만. 음악은 완성 후 편집기에서 넣는다.
+- 이음매가 거슬리거나 긴 영상이 주가 되면 **InfiniteTalk**(ComfyUI 공식 문서 `docs.comfy.org/tutorials/video/wan/wan-infinitetalk`)을 제안한다. 앞 장면을 이어받아 길게 늘리는 말하기 전용 모델이다. 표정·카메라를 따로 조종하는 자유도는 SYSTMS-Pose가 높다.
+
 ## 영상 모델
 
 | `--set` | 워크플로 | 길이 규칙 (24fps) | GPU 기준 |
@@ -48,7 +64,7 @@ VRAM 수치는 제작자·커뮤니티 자료이고 직접 재지 않았다. 해
 - 원본 예제 04·09·12에 적힌 `Wan2.2-VACE-Fun-A14B-*-fp8_scaled.safetensors`는 검색에서 공개 파일로 확인되지 않았다. Kijai 저장소의 `Wan2_2_Fun_VACE_module_*`는 **모듈**이라 `UNETLoader`에 단독으로 쓸 수 없다. 이 폴더의 워크플로는 Comfy-Org 전체 모델 이름으로 고쳐져 있다.
 - 원본 09는 유료 Gemini API 노드가 연결돼 있다. 여기서는 제거해서 로컬로만 돈다. 여러 명이 말하거나 추임새가 섞인 랩이면 원본 08이 나을 수 있다.
 - `fps`와 `total_frames`는 Audio Trim, Voice Lipsync, 영상 모델의 길이 노드에서 모두 같아야 한다. 허용되는 프레임 수는 위 표를 따른다. 저장 노드의 fps도 같게 한다.
-- 긴 음성은 Audio Trim의 `audio_offset_sec`를 옮기며 약 4초씩 나눠 만든다.
+- 4초보다 긴 음성은 손으로 나누지 말고 `scripts/shorts.py`를 쓴다.
 - 반주가 섞이면 입이 어긋난다. 목소리만 분리한 파일을 쓴다.
 - 메모리 부족: 해상도를 먼저 줄인다(ImageScale 2개 + 영상 크기 노드. Wan 384x528, LTX·H3 384x512). 그다음 프레임 수를 줄인다.
 - 입이 약하거나 과하면 `articulation_style`(`natural`/`animated`/`cartoon`)과 바로 아래 강도 값을 조절한다. 싱크가 늦으면 `lead_frames`를 1.5~2.0으로 올린다.
@@ -61,5 +77,5 @@ Sapiens2 라이선스는 딥페이크, 실존 인물 사칭, 기만적 콘텐츠
 
 ## 검증 상태
 
-클라우드에서 확인한 것: setup.py의 점검·다운로드(이어받기, 체크섬)·복사·verify를 모의 서버로 테스트, 네 워크플로의 연결 무결성.
+클라우드에서 확인한 것: setup.py의 점검·다운로드(이어받기, 체크섬)·복사·verify를 모의 서버로 테스트, 네 워크플로의 연결 무결성, shorts.py의 분할·대기열·이어 붙이기(모의 ComfyUI 서버와 실제 ffmpeg).
 확인하지 못한 것: 실제 ComfyUI 구동, `nodes` 설치 명령, 실제 Hugging Face 다운로드, GPU 영상 생성. 문제가 생기면 이쪽부터 의심한다.
